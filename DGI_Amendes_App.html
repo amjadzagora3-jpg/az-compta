@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="appRoot">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DGI Master Platinum V62.0</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        :root { 
+            --primary: #0369a1; --accent-orange: #f97316; --light-blue: #e0f2fe; 
+            --green-success: #16a34a; --danger: #dc2626; --card-bg: #ffffff;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { background: var(--light-blue); margin: 0; padding: 10px; color: #1e293b; transition: 0.3s; }
+        
+        .app-container { max-width: 1850px; margin: 0 auto; background: var(--card-bg); border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1); border-top: 10px solid var(--accent-orange); }
+        .header { background: linear-gradient(135deg, var(--primary), #0ea5e9); color: white; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* Language Switcher */
+        .lang-switcher { display: flex; gap: 5px; background: rgba(255,255,255,0.2); padding: 5px; border-radius: 10px; }
+        .lang-btn { padding: 5px 12px; border: none; border-radius: 7px; cursor: pointer; font-weight: bold; color: white; background: transparent; }
+        .lang-btn.active { background: var(--accent-orange); }
+
+        /* Dashboard */
+        .dashboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; padding: 15px; background: #f0f9ff; border-bottom: 2px solid var(--light-blue); }
+        .dash-section { display: grid; grid-template-columns: 1fr; gap: 8px; padding: 10px; border-radius: 12px; border: 1.5px solid transparent; }
+        .sec-ok { background: #dcfce7; border-color: var(--green-success); }
+        .sec-no { background: #fff7ed; border-color: var(--accent-orange); }
+        .sec-archive { background: #f1f5f9; border-color: #94a3b8; }
+        .dash-card { background: white; padding: 8px 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .dash-card h3 { margin: 0; font-size: 10px; color: #64748b; text-transform: uppercase; }
+        .dash-card .val { font-size: 14px; font-weight: 800; color: var(--primary); }
+
+        .content { padding: 20px; }
+        .panel { background: white; border-radius: 15px; padding: 15px; margin-bottom: 20px; border: 1px solid #e0f2fe; }
+        .panel-title { font-size: 15px; font-weight: 800; margin-bottom: 12px; color: var(--primary); border-bottom: 1px solid #e0f2fe; padding-bottom: 5px; }
+        
+        .grid-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+        .input-group label { font-size: 11px; font-weight: 700; color: var(--primary); display: block; margin-bottom: 3px; }
+        input, select { width: 100%; padding: 8px; border: 1.5px solid #f1f5f9; border-radius: 8px; font-size: 13px; outline: none; }
+        
+        /* زر تدوير صغير جداً */
+        .btn-mini-rotate { background: var(--accent-orange); color: white; border: none; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; display: flex; align-items: center; }
+        .btn-mini-rotate:hover { transform: rotate(180deg); transition: 0.5s; }
+
+        .btn { padding: 10px 15px; border: none; border-radius: 8px; cursor: pointer; font-weight: 800; font-size: 12px; color: white; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-orange { background: var(--accent-orange); }
+        .btn-blue { background: var(--primary); }
+        .btn-green { background: var(--green-success); }
+        
+        .table-wrapper { overflow-x: auto; border-radius: 12px; border: 1px solid var(--light-blue); margin-top: 15px; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; white-space: nowrap; text-align: center; }
+        th { background: var(--primary); color: white; padding: 10px; }
+        td { padding: 8px; border-bottom: 1px solid #f1f5f9; }
+        
+        [dir="ltr"] { text-align: left; }
+        [dir="ltr"] .grid-inputs { direction: ltr; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h2 id="txt-app-title" style="margin:0; font-size:18px;">DGI Platinum V62.0</h2>
+        <div style="display:flex; align-items:center; gap:12px;">
+            <div class="lang-switcher">
+                <button class="lang-btn" id="lang-fr" onclick="switchLang('fr')">FR</button>
+                <button class="lang-btn active" id="lang-ar" onclick="switchLang('ar')">AR</button>
+            </div>
+            <button class="btn btn-blue" onclick="document.getElementById('fileRestore').click()" id="txt-btn-restore">📥 استعادة Backup</button>
+            <input type="file" id="fileRestore" style="display:none" onchange="handleFullRestore(event)">
+        </div>
+    </div>
+
+    <div class="dashboard">
+        <div class="dash-section sec-ok">
+            <div class="dash-card"><h3 id="txt-dash-ok">Decl. (OK)</h3><div class="val" id="ok_count">0</div></div>
+            <div class="dash-card"><h3 id="txt-dash-pen">Pénalités OK</h3><div class="val" id="ok_pen">0.00</div></div>
+        </div>
+        <div class="dash-section sec-no">
+            <div class="dash-card"><h3 id="txt-dash-no">Excl. (NO)</h3><div class="val" id="no_count">0</div></div>
+            <div class="dash-card"><h3 id="txt-dash-no-pen">Pénalités NO</h3><div class="val" id="no_pen">0.00</div></div>
+        </div>
+        <div class="dash-section sec-archive">
+            <div class="dash-card"><h3 id="txt-dash-arch">Archive</h3><div class="val" id="archive_count">0</div></div>
+            <div class="dash-card"><h3 id="txt-dash-arch-pen">Pén. Arch.</h3><div class="val" id="archive_pen">0.00</div></div>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="panel" style="border-right: 5px solid var(--accent-orange);">
+            <div class="grid-inputs">
+                <div class="input-group"><label id="lbl-if">IF Soc.</label><input type="text" id="if_soc" oninput="saveSystem()"></div>
+                <div class="input-group"><label id="lbl-year">Année</label><input type="number" id="annee" value="2026" oninput="saveSystem()"></div>
+                <div class="input-group">
+                    <label id="lbl-trim">Trimestre</label>
+                    <div style="display:flex; gap:5px; align-items:center;">
+                        <select id="trim_sel" onchange="saveSystem()"><option value="1">T1</option><option value="2">T2</option><option value="3">T3</option><option value="4">T4</option></select>
+                        <button class="btn-mini-rotate" onclick="archiveAndRotate()" title="Rotation">🔄</button>
+                    </div>
+                </div>
+                <div class="input-group"><label id="lbl-bam">BAM %</label><input type="number" id="taux_bam" value="2.25" step="0.01" oninput="saveSystem()"></div>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:15px; flex-wrap:wrap;">
+            <div class="panel" style="flex:1; border-top: 5px solid var(--green-success);">
+                <button class="btn btn-blue" style="width:100%; margin-bottom:8px;" onclick="forceDownloadModel()" id="txt-btn-tpl">📥 Modèle</button>
+                <input type="file" id="sageFileInput" accept=".xlsx, .xls" style="margin-bottom:8px; font-size:10px;">
+                <button class="btn btn-green" style="width:100%;" onclick="importSageDirect()" id="txt-btn-import">🚀 Import Sage</button>
+            </div>
+
+            <div class="panel" id="manual_panel" style="flex:2.3; border-top: 5px solid var(--primary);">
+                <div class="grid-inputs">
+                    <div class="input-group"><label id="lbl-ice">ICE</label><input type="text" id="m_ice" maxlength="15" oninput="this.value=this.value.replace(/[^0-9]/g,'');"></div>
+                    <div class="input-group"><label id="lbl-nom">Supplier</label><input type="text" id="m_nom"></div>
+                    <div class="input-group"><label id="lbl-num">Facture #</label><input type="text" id="m_num"></div>
+                    <div class="input-group"><label id="lbl-df">Date Fact.</label><input type="date" id="m_df"></div>
+                    <div class="input-group"><label id="lbl-dp">Date Paie.</label><input type="date" id="m_dp"></div>
+                    <div class="input-group"><label id="lbl-delai">Délai (j)</label><input type="number" id="m_delai" value="60"></div>
+                    <div class="input-group"><label id="lbl-total">Total TTC</label><input type="number" id="m_mnt" step="0.01"></div>
+                    <div class="input-group"><label id="lbl-paid">Payé Délai</label><input type="number" id="m_paid" value="0"></div>
+                </div>
+                <button class="btn btn-orange" style="width:100%; margin-top:10px;" onclick="saveManual()" id="txt-btn-save">➕ Save</button>
+            </div>
+
+            <div class="panel" style="flex:1; border-top: 5px solid var(--accent-orange);">
+                <button class="btn btn-orange" style="width:100%; margin-bottom:8px;" onclick="exportEDIXml()" id="txt-btn-xml">📤 Export XML</button>
+                <button class="btn btn-blue" style="width:100%; height:60px;" onclick="forceDownloadBackup()" id="txt-btn-xlsx">📊 Full Backup</button>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr><th>OK/NO</th><th>ICE</th><th>Supplier</th><th>Inv #</th><th>Date F.</th><th>Délai</th><th>Éch.</th><th>TTC</th><th>Payé</th><th>Base</th><th>Paiement</th><th>Mois</th><th>Pén.</th><th>Act.</th></tr>
+                </thead>
+                <tbody id="tbody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let db = []; let archive = []; let editIdx = -1; let currentLang = 'ar';
+
+    const t = {
+        ar: {
+            appTitle: "DGI Platinum V62.0 - النسخة ثنائية اللغة", restore: "📥 استعادة Backup",
+            dashOk: "المصرح به (OK)", dashNo: "مستبعدة (NO)", dashArch: "الأرشيف",
+            lblIf: "IF Soc.", lblYear: "السنة", lblTrim: "الربع", lblBam: "BAM %",
+            lblIce: "ICE (15 رقم)", lblNom: "المورد", lblNum: "رقم الفاتورة", lblDf: "تاريخ الفاتورة", lblDp: "تاريخ الأداء",
+            lblDelai: "الأجل", lblTotal: "TTC", lblPaid: "مؤدى", btnSave: "➕ تسجيل", btnUpdate: "💾 تحديث",
+            txtImport: "🚀 استيراد Sage", txtTpl: "📥 تحميل النموذج", txtXml: "📤 تصدير XML", txtXlsx: "📊 حفظ Excel"
+        },
+        fr: {
+            appTitle: "DGI Platinum V62.0 - Version Bi-lingue", restore: "📥 Restaurer Backup",
+            dashOk: "Déclaré (OK)", dashNo: "Exclu (NO)", dashArch: "Archive Year",
+            lblIf: "IF Soc.", lblYear: "Année", lblTrim: "Trimestre", lblBam: "BAM %",
+            lblIce: "ICE (15 Digits)", lblNom: "Fournisseur", lblNum: "Facture #", lblDf: "Date Facture", lblDp: "Date Paie.",
+            lblDelai: "Délai", lblTotal: "TTC", lblPaid: "Payé", btnSave: "➕ Enregistrer", btnUpdate: "💾 Update",
+            txtImport: "🚀 Import Sage", txtTpl: "📥 Modèle Excel", txtXml: "📤 Export XML", txtXlsx: "📊 Save Excel"
+        }
+    };
+
+    function switchLang(lang) {
+        currentLang = lang; document.getElementById('appRoot').dir = lang==='ar'?'rtl':'ltr';
+        document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
+        document.getElementById('lang-'+lang).classList.add('active');
+        const d = t[lang];
+        document.getElementById('txt-app-title').innerText = d.appTitle;
+        document.getElementById('txt-btn-restore').innerText = d.restore;
+        document.getElementById('txt-dash-ok').innerText = d.dashOk;
+        document.getElementById('txt-dash-no').innerText = d.dashNo;
+        document.getElementById('txt-dash-arch').innerText = d.dashArch;
+        document.getElementById('lbl-if').innerText = d.lblIf;
+        document.getElementById('lbl-year').innerText = d.lblYear;
+        document.getElementById('lbl-trim').innerText = d.lblTrim;
+        document.getElementById('lbl-bam').innerText = d.lblBam;
+        document.getElementById('lbl-ice').innerText = d.lblIce;
+        document.getElementById('lbl-nom').innerText = d.lblNom;
+        document.getElementById('lbl-num').innerText = d.lblNum;
+        document.getElementById('lbl-df').innerText = d.lblDf;
+        document.getElementById('lbl-dp').innerText = d.lblDp;
+        document.getElementById('lbl-delai').innerText = d.lblDelai;
+        document.getElementById('lbl-total').innerText = d.lblTotal;
+        document.getElementById('lbl-paid').innerText = d.lblPaid;
+        document.getElementById('txt-btn-save').innerText = (editIdx===-1)?d.btnSave:d.btnUpdate;
+        document.getElementById('txt-btn-import').innerText = d.txtImport;
+        document.getElementById('txt-btn-tpl').innerText = d.txtTpl;
+        document.getElementById('txt-btn-xml').innerText = d.txtXml;
+        document.getElementById('txt-btn-xlsx').innerText = d.txtXlsx;
+    }
+
+    // --- 🛠️ استقرار تحميل الملفات ---
+    function s2ab(s) {
+        const buf = new ArrayBuffer(s.length);
+        const view = new Uint8Array(buf);
+        for (let i=0; i<s.length; i++) view[i] = s.charCodeAt(i) & 0xFF;
+        return buf;
+    }
+
+    function triggerDownload(wb, fileName) {
+        const wbout = XLSX.write(wb, {bookType:'xlsx', type:'binary'});
+        const blob = new Blob([s2ab(wbout)], {type:"application/octet-stream"});
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = fileName; a.click();
+        window.URL.revokeObjectURL(url);
+    }
+
+    function forceDownloadModel() {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([["Lettrage", "Date", "Libellé", "Debit", "Credit", "ICE", "N_Facture"]]), "Model");
+        triggerDownload(wb, "DGI_Model_V62.xlsx");
+    }
+
+    function forceDownloadBackup() {
+        const full = db.map(x=>({...x, Type:'Active'})).concat(archive.map(x=>({...x, Type:'Archived'})));
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(full), "GlobalBackup");
+        triggerDownload(wb, "DGI_Full_Backup_V62.xlsx");
+    }
+
+    // --- ⚡ العمليات الأساسية ---
+    function calculateAudit(df, dp, total, inTime, delai) {
+        let d1 = parseDate(df), d2 = parseDate(dp), base = total - inTime;
+        if(isNaN(d1)||isNaN(d2)||base<=0) return null;
+        let dEch = new Date(d1); dEch.setDate(dEch.getDate() + parseInt(delai));
+        if(d2 <= dEch) return null;
+        let m = (d2.getFullYear()-dEch.getFullYear())*12 + (d2.getMonth()-dEch.getMonth());
+        if(d2.getDate() > dEch.getDate()) m++;
+        let p = base * ((parseFloat(document.getElementById('taux_bam').value) + (0.85*(m||1-1)))/100);
+        return { months: m||1, pen: p, lateBase: base, ech: dEch.toISOString().split('T')[0], delaiUsed: delai };
+    }
+
+    function parseDate(s) {
+        if(!s) return new Date(NaN);
+        if(s.includes('/')){ const p = s.split('/'); return p[0].length===4?new Date(s):new Date(p[2], p[1]-1, p[0]); }
+        return new Date(s);
+    }
+
+    function render() {
+        const tb = document.getElementById('tbody'); let s = {oc:0, op:0, nc:0, np:0, ap:0}; tb.innerHTML = '';
+        db.forEach((x, i) => {
+            if (x.ok) { s.oc++; s.op += x.pen; } else { s.nc++; s.np += x.pen; }
+            tb.innerHTML += `<tr style="${x.ok ? '' : 'opacity:0.6; background:#f0f9ff'}">
+                <td><button class="${x.ok?'ok-active':'no-active'}" onclick="db[${i}].ok=!db[${i}].ok;render();saveSystem();">${x.ok?'OK':'NO'}</button></td>
+                <td>${x.ice}</td><td>${x.nom}</td><td><b>${x.num}</b></td><td>${x.df}</td><td>${x.delaiUsed}j</td><td>${x.ech}</td><td>${x.total}</td><td>${x.inTime}</td>
+                <td>${x.lateBase}</td><td>${x.dp}</td><td>${x.months}</td><td>${x.pen.toFixed(2)}</td>
+                <td><button onclick="editRow(${i})">✏️</button> <button onclick="db.splice(${i},1);render();saveSystem();">❌</button></td></tr>`;
+        });
+        archive.forEach(x => s.ap += x.pen);
+        document.getElementById('ok_count').innerText = s.oc; document.getElementById('ok_pen').innerText = s.op.toFixed(2);
+        document.getElementById('no_count').innerText = s.nc; document.getElementById('no_pen').innerText = s.np.toFixed(2);
+        document.getElementById('archive_count').innerText = archive.length; document.getElementById('archive_pen').innerText = s.ap.toFixed(2);
+    }
+
+    function saveManual() {
+        const ice = document.getElementById('m_ice').value; const num = document.getElementById('m_num').value;
+        if(ice.length !== 15) return alert("ICE 15 Digits!");
+        if(db.some((x, i)=>x.ice===ice && x.num===num && i!==editIdx)) return alert("Duplicate!");
+        const audit = calculateAudit(document.getElementById('m_df').value, document.getElementById('m_dp').value, parseFloat(document.getElementById('m_mnt').value), parseFloat(document.getElementById('m_paid').value)||0, document.getElementById('m_delai').value);
+        if(!audit) return alert("No Penalty");
+        const item = {ok:true, ice, nom:document.getElementById('m_nom').value, num, df:document.getElementById('m_df').value, dp:document.getElementById('m_dp').value, total:parseFloat(document.getElementById('m_mnt').value), inTime:parseFloat(document.getElementById('m_paid').value)||0, ...audit};
+        if(editIdx===-1) db.push(item); else { db[editIdx]=item; editIdx=-1; switchLang(currentLang); }
+        render(); saveSystem();
+    }
+
+    function importSageDirect() {
+        const fInput = document.getElementById('sageFileInput'); if(!fInput.files[0]) return;
+        const r = new FileReader(); r.onload = (e) => {
+            const raw = XLSX.utils.sheet_to_json(XLSX.read(new Uint8Array(e.target.result), {type:'array', cellDates:true, cellText:true}).Sheets[XLSX.read(new Uint8Array(e.target.result), {type:'array'}).SheetNames[0]], {header:1, raw:false});
+            const groups = {};
+            for(let i=1; i<raw.length; i++){
+                let r = raw[i]; let k = r[0]||r[1]; if(!k) continue;
+                if(!groups[k]) groups[k] = {inv:null, pay:null};
+                if(parseFloat(r[4]?.replace(/,/g,'')) > 0) groups[k].inv = r;
+                else if(parseFloat(r[3]?.replace(/,/g,'')) > 0) groups[k].pay = r;
+            }
+            Object.values(groups).forEach(g => {
+                if(g.inv && g.pay){
+                    const ice = (g.inv[5]||"").substring(0,15); const num = (g.inv[6]||"S-AUTO");
+                    if(!db.some(x=>x.ice===ice && x.num===num)){
+                        const audit = calculateAudit(g.inv[1], g.pay[1], parseFloat(g.inv[4].replace(/,/g,'')), 0, 60);
+                        if(audit) db.push({ok:true, ice, nom:g.inv[2], num, df:g.inv[1], dp:g.pay[1], total:parseFloat(g.inv[4].replace(/,/g,'')), inTime:0, ...audit});
+                    }
+                }
+            });
+            render(); saveSystem();
+        }; r.readAsArrayBuffer(fInput.files[0]);
+    }
+
+    function editRow(i) {
+        editIdx = i; const x = db[i];
+        document.getElementById('m_ice').value=x.ice; document.getElementById('m_nom').value=x.nom; document.getElementById('m_num').value=x.num;
+        document.getElementById('m_df').value=x.df; document.getElementById('m_dp').value=x.dp; document.getElementById('m_delai').value=x.delaiUsed;
+        document.getElementById('m_mnt').value=x.total; document.getElementById('m_paid').value=x.inTime;
+        switchLang(currentLang);
+    }
+
+    function archiveAndRotate() {
+        if(confirm("Archive OK?")) { archive = archive.concat(db.filter(x=>x.ok)); db = db.filter(x=>!x.ok); let s = document.getElementById('trim_sel'); if(parseInt(s.value)<4) s.value=(parseInt(s.value)+1).toString(); render(); saveSystem(); }
+    }
+
+    function saveSystem() {
+        localStorage.setItem('db_v62', JSON.stringify(db)); localStorage.setItem('arc_v62', JSON.stringify(archive));
+        localStorage.setItem('set_v62', JSON.stringify({if:document.getElementById('if_soc').value, an:document.getElementById('annee').value, tr:document.getElementById('trim_sel').value, bam:document.getElementById('taux_bam').value}));
+    }
+
+    window.onload = () => {
+        db = JSON.parse(localStorage.getItem('db_v62') || '[]'); archive = JSON.parse(localStorage.getItem('arc_v62') || '[]');
+        const s = JSON.parse(localStorage.getItem('set_v62') || '{}');
+        if(s.if){ document.getElementById('if_soc').value=s.if; document.getElementById('annee').value=s.an; document.getElementById('trim_sel').value=s.tr; document.getElementById('taux_bam').value=s.bam; }
+        switchLang('ar'); render();
+    };
+
+    function exportEDIXml() {
+        let xml = `<?xml version="1.0" encoding="UTF-8"?><Declaration><IF>${document.getElementById('if_soc').value}</IF><Factures>`;
+        db.filter(x => x.ok).forEach(x => { xml += `<Facture><ICE>${x.ice}</ICE><Num>${x.num}</Num><Date>${x.df}</Date><Pen>${x.pen.toFixed(2)}</Pen></Facture>`; });
+        xml += `</Factures></Declaration>`;
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([xml], {type:"text/xml"})); a.download = "DGI_EDI.xml"; a.click();
+    }
+
+    function handleFullRestore(e) {
+        const r = new FileReader(); r.onload = (x) => {
+            const data = XLSX.utils.sheet_to_json(XLSX.read(new Uint8Array(x.target.result), {type:'array'}).Sheets.GlobalBackup);
+            db = data.filter(d => d.Type === 'Active'); archive = data.filter(d => d.Type === 'Archived');
+            render(); saveSystem();
+        }; r.readAsArrayBuffer(e.target.files[0]);
+    }
+</script>
+</body>
+</html>
